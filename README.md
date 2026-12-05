@@ -1,6 +1,6 @@
 # ESP32-4848S040 — Arduino + LVGL 8.3 template
 
-![version](https://img.shields.io/badge/version-0.1.0-blue) ![stage](https://img.shields.io/badge/stage-alpha-orange)
+![version](https://img.shields.io/badge/version-0.1.0-blue) ![stage](https://img.shields.io/badge/stage-alpha-orange) ![license](https://img.shields.io/badge/license-MIT-green)
 
 Template e driver minimale per la scheda **Guition ESP32-4848S040**, venduta anche come **Sunton 4848S040** o "ESP32-S3 86 box 4 inch smart panel":
 
@@ -57,4 +57,4 @@ Dettagli completi in [`AGENTS.md`](AGENTS.md) e [`docs/INDEX.md`](docs/INDEX.md)
 
 ## Licenza
 
-Da definire. LVGL (MIT), Arduino_GFX (BSD) e TAMC_GT911 si scaricano a parte; la patch in `config/` deriva da Arduino_GFX e dalla copia del produttore.
+[MIT](LICENSE) per il codice di questo repository. LVGL (MIT), Arduino_GFX (BSD) e TAMC_GT911 si scaricano a parte; la patch in `config/` deriva da Arduino_GFX e dalla copia del produttore.
