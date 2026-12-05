@@ -1,0 +1,16 @@
+# Toolchain locale: si ricrea con ./esp setup (3+ GB, percorsi assoluti)
+/toolchain/
+
+# Artefatti di build
+build/
+
+# Mai versionare: backup della flash (può contenere credenziali Wi-Fi)
+# e pacchetto del produttore (non ridistribuibile)
+/backup/
+/4.0inch_ESP32-4848S040/
+
+# Demo del produttore copiata per prova
+/projects/LvglWidgets/
+
+.DS_Store
+.env

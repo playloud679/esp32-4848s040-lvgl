@@ -1,0 +1,2 @@
+# Patch verso file del produttore: CRLF e spazi finali sono contenuto, non toccarli
+config/arduino_gfx_vendor.patch -text -whitespace

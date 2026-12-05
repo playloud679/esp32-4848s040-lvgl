@@ -1,0 +1,76 @@
+#!/bin/zsh
+# esp — sviluppo per ESP32-4848S040 (core Arduino ESP32 2.0.17, LVGL 8.3)
+#   ./esp setup             installa core e librerie nelle versioni fissate (una volta)
+#   ./esp new <nome>        crea projects/<nome> dal template
+#   ./esp build <nome>      compila
+#   ./esp flash <nome>      compila e carica (ESP_PORT=/dev/... per scegliere la porta)
+#   ./esp monitor           monitor seriale (Ctrl-C per uscire)
+#   ./esp run <nome>        compila, carica e apre il monitor
+#   ./esp lib <libreria>    installa una libreria dall'indice Arduino
+# Documentazione: docs/modules/esp.md
+set -e
+ROOT=${0:A:h}
+TC=$ROOT/toolchain
+CFG=$TC/arduino-cli.yaml
+CLI=(arduino-cli --config-file $CFG)
+FQBN="esp32:esp32:esp32s3:FlashSize=16M,PSRAM=opi,PartitionScheme=huge_app,UploadSpeed=921600"
+# Versioni fissate: core 3.x e Arduino_GFX >1.2.9 cambiano l'API del pannello RGB.
+CORE="esp32:esp32@2.0.17"
+LIBS=("lvgl@8.3.9" "GFX Library for Arduino@1.2.9" "TAMC_GT911@1.0.2")
+
+# La config contiene percorsi assoluti: la genero qui invece di versionarla.
+[[ -f $CFG ]] || { mkdir -p $TC; cat > $CFG <<EOF
+board_manager:
+  additional_urls:
+    - https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
+directories:
+  data: $TC/data
+  downloads: $TC/downloads
+  user: $TC/user
+EOF
+}
+
+# Non indovina mai: con più schede collegate si ferma e chiede ESP_PORT.
+port() {
+  [[ -n $ESP_PORT ]] && { echo $ESP_PORT; return; }
+  local p=(/dev/cu.wchusbserial*(N) /dev/cu.usbserial*(N) /dev/cu.usbmodem*(N))
+  (( ${#p} == 0 )) && { echo "Scheda non trovata: collega il cavo USB." >&2; exit 1; }
+  (( ${#p} > 1 )) && { echo "Più porte seriali: ${p[*]}\nScegli con ESP_PORT=<porta> ./esp ..." >&2; exit 1; }
+  echo ${p[1]}
+}
+need() { [[ -n $1 && -d $ROOT/projects/$1 ]] || { echo "Progetto '$1' non trovato in projects/" >&2; exit 1; } }
+
+case $1 in
+  setup)
+    $CLI core update-index
+    $CLI core install $CORE
+    $CLI lib install $LIBS
+    # Stessa patch del produttore: il FatFs del core 2.0.x chiama DIR "FF_DIR".
+    sed -i '' 's/DIR \* d = lv_mem_alloc(sizeof(DIR))/FF_DIR * d = lv_mem_alloc(sizeof(FF_DIR))/' \
+      $TC/user/libraries/lvgl/src/extra/libs/fsdrv/lv_fs_fatfs.c
+    # Arduino_GFX del produttore = 1.2.9 dell'indice + questa patch (init ST7701, reset).
+    ( cd $TC/user/libraries/GFX_Library_for_Arduino/src && patch -p1 -N -s < $ROOT/config/arduino_gfx_vendor.patch || true )   # -N: già applicata
+    ln -sf ../../../config/lv_conf.h $TC/user/libraries/lv_conf.h   # una sola copia, versionata
+    echo "Pronto: prova con ./esp build Hello" ;;
+  new)
+    [[ -z $2 ]] && { echo "uso: ./esp new <nome>"; exit 1; }
+    D=$ROOT/projects/$2
+    [[ -e $D ]] && { echo "$D esiste già"; exit 1; }
+    mkdir -p $D && cp $ROOT/projects/_template/board.h $D/
+    cp $ROOT/projects/_template/_template.ino $D/$2.ino
+    echo "Creato $D — modifica $2.ino" ;;
+  build)
+    need $2; $CLI compile --fqbn $FQBN --output-dir $ROOT/projects/$2/build $ROOT/projects/$2 ;;
+  flash)
+    need $2; P=$(port); echo "Carico $2 su $P"
+    $CLI compile --fqbn $FQBN --output-dir $ROOT/projects/$2/build $ROOT/projects/$2
+    $CLI upload -p $P --fqbn $FQBN --input-dir $ROOT/projects/$2/build $ROOT/projects/$2 ;;
+  monitor)
+    $CLI monitor -p $(port) -c baudrate=115200 ;;
+  run)
+    $0 flash $2 && $0 monitor ;;
+  lib)
+    shift; $CLI lib install "$@" ;;
+  *)
+    sed -n '2,9p' $0 | sed 's/^# \{0,1\}//' ;;
+esac
