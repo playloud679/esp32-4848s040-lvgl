@@ -18,4 +18,4 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/), vers
 ### Validation
 - `./esp build` di `Hello`, `WowDemo` e `_template`: compilano (16%, 22% e 16% della flash; RAM globale 46%).
 - Ambiente pulito (librerie dall'indice + patch di `config/`): `Hello` e `WowDemo` danno binari della stessa dimensione al byte di quelli della toolchain locale.
-- Non eseguito: smoke test sulla scheda (scheda non collegata). Da fare: avvio senza `Guru Meditation`, relè fermi, display e touch funzionanti.
+- Smoke test sulla scheda con `Hello` (2026-12-05): avvio `POWERON` senza `Guru Meditation` né riavvii, nessun clic dei relè all'avvio e al reset, display e colori corretti, 12 tocchi registrati sulla seriale. `WowDemo` non ancora provato sulla scheda.
